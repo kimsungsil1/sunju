@@ -1,0 +1,1462 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>선주 운영 대시보드 MVP (정비·연료·기상)</title>
+  <style>
+    :root{
+      --bg:#0b0f14;
+      --card:#121925;
+      --card2:#0f1621;
+      --line:#233044;
+      --text:#eaf2ff;
+      --muted:#9fb1cc;
+      --good:#34d399;
+      --warn:#fbbf24;
+      --bad:#fb7185;
+      --btn:#1f2a3a;
+      --btn2:#233044;
+      --focus:#7aa2ff;
+      --shadow: 0 10px 35px rgba(0,0,0,.35);
+      --r:16px;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      --sans: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, "Noto Sans KR", Arial, "Apple SD Gothic Neo", sans-serif;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      font-family:var(--sans);
+      background: radial-gradient(1200px 900px at 10% 0%, #121c2a, var(--bg));
+      color:var(--text);
+    }
+    header{
+      position:sticky; top:0; z-index:10;
+      backdrop-filter: blur(10px);
+      background: rgba(11,15,20,.7);
+      border-bottom:1px solid rgba(35,48,68,.6);
+    }
+    .wrap{max-width:1100px; margin:0 auto; padding:18px 16px}
+    .top{
+      display:flex; gap:12px; align-items:center; justify-content:space-between;
+      flex-wrap:wrap;
+    }
+    .brand{
+      display:flex; align-items:center; gap:12px;
+    }
+    .badge{
+      font-family:var(--mono);
+      font-size:12px;
+      padding:4px 10px;
+      border:1px solid rgba(122,162,255,.4);
+      border-radius:999px;
+      color:#cfe0ff;
+      background:rgba(122,162,255,.08);
+    }
+    h1{
+      margin:0;
+      font-size:18px;
+      letter-spacing:.2px;
+    }
+    .sub{
+      color:var(--muted);
+      font-size:12px;
+      margin-top:3px;
+    }
+    nav{
+      display:flex; gap:8px; flex-wrap:wrap;
+    }
+    .tab{
+      border:1px solid rgba(35,48,68,.8);
+      background: rgba(18,25,37,.7);
+      color:var(--text);
+      padding:9px 12px;
+      border-radius:999px;
+      cursor:pointer;
+      font-size:13px;
+      transition:.15s;
+    }
+    .tab:hover{transform: translateY(-1px); border-color:rgba(122,162,255,.6)}
+    .tab.active{background: rgba(122,162,255,.18); border-color:rgba(122,162,255,.7)}
+    main .wrap{padding-top:16px}
+    .grid{
+      display:grid;
+      grid-template-columns: 1fr 1fr;
+      gap:14px;
+    }
+    @media (max-width: 900px){
+      .grid{grid-template-columns:1fr}
+    }
+    .card{
+      background: linear-gradient(180deg, rgba(18,25,37,.92), rgba(15,22,33,.92));
+      border:1px solid rgba(35,48,68,.85);
+      border-radius:var(--r);
+      box-shadow: var(--shadow);
+      padding:14px;
+    }
+    .card h2{
+      margin:0 0 10px 0;
+      font-size:15px;
+    }
+    .muted{color:var(--muted); font-size:12px}
+    .row{display:flex; gap:10px; flex-wrap:wrap}
+    .row > *{flex:1}
+    label{
+      display:block;
+      font-size:12px;
+      color:var(--muted);
+      margin:8px 0 6px;
+    }
+    input, select, textarea{
+      width:100%;
+      padding:10px 10px;
+      border-radius:12px;
+      border:1px solid rgba(35,48,68,.9);
+      background: rgba(11,15,20,.45);
+      color:var(--text);
+      outline:none;
+    }
+    textarea{min-height:92px; resize:vertical}
+    input:focus, select:focus, textarea:focus{
+      border-color: rgba(122,162,255,.75);
+      box-shadow: 0 0 0 3px rgba(122,162,255,.18);
+    }
+    .btns{display:flex; gap:8px; flex-wrap:wrap; margin-top:10px}
+    button{
+      border:1px solid rgba(35,48,68,.9);
+      background: var(--btn);
+      color:var(--text);
+      padding:10px 12px;
+      border-radius:12px;
+      cursor:pointer;
+      font-size:13px;
+      transition:.15s;
+    }
+    button:hover{background:var(--btn2); transform: translateY(-1px)}
+    button.primary{border-color: rgba(122,162,255,.7); background: rgba(122,162,255,.16)}
+    button.danger{border-color: rgba(251,113,133,.6); background: rgba(251,113,133,.12)}
+    button.ghost{background: transparent}
+    .pill{
+      display:inline-flex; align-items:center; gap:8px;
+      padding:6px 10px;
+      border-radius:999px;
+      border:1px solid rgba(35,48,68,.85);
+      background: rgba(11,15,20,.25);
+      font-size:12px;
+      color: var(--muted);
+    }
+    .kpi{
+      display:flex; gap:10px; flex-wrap:wrap; margin-top:8px;
+    }
+    .kpi .box{
+      flex:1;
+      min-width:180px;
+      border-radius:14px;
+      border:1px solid rgba(35,48,68,.85);
+      background: rgba(11,15,20,.25);
+      padding:10px;
+    }
+    .kpi .box .v{font-size:18px; margin-top:4px}
+    table{
+      width:100%;
+      border-collapse: separate;
+      border-spacing:0;
+      margin-top:10px;
+      overflow:hidden;
+      border:1px solid rgba(35,48,68,.85);
+      border-radius:14px;
+      background: rgba(11,15,20,.25);
+    }
+    th, td{
+      padding:10px 10px;
+      text-align:left;
+      font-size:12px;
+      border-bottom:1px solid rgba(35,48,68,.6);
+      vertical-align:top;
+    }
+    th{color:var(--muted); font-weight:600}
+    tr:last-child td{border-bottom:none}
+    .right{text-align:right}
+    .status{
+      display:inline-flex;
+      align-items:center;
+      gap:8px;
+      padding:10px 12px;
+      border-radius:14px;
+      border:1px solid rgba(35,48,68,.85);
+      background: rgba(11,15,20,.25);
+      font-weight:700;
+    }
+    .dot{width:10px; height:10px; border-radius:999px; background: var(--muted)}
+    .good .dot{background: var(--good)}
+    .warn .dot{background: var(--warn)}
+    .bad .dot{background: var(--bad)}
+    .good{border-color: rgba(52,211,153,.35)}
+    .warn{border-color: rgba(251,191,36,.35)}
+    .bad{border-color: rgba(251,113,133,.35)}
+    .small{font-size:11px}
+    .mono{font-family:var(--mono)}
+    .two{
+      display:grid;
+      grid-template-columns:1fr 1fr;
+      gap:10px;
+    }
+    @media (max-width: 620px){
+      .two{grid-template-columns:1fr}
+    }
+    .hide{display:none}
+    .toast{
+      position:fixed;
+      right:14px;
+      bottom:14px;
+      max-width: 520px;
+      padding:10px 12px;
+      border-radius:14px;
+      border:1px solid rgba(35,48,68,.9);
+      background: rgba(18,25,37,.92);
+      box-shadow: var(--shadow);
+      font-size:13px;
+      color: var(--text);
+      opacity:0;
+      transform: translateY(10px);
+      transition:.2s;
+      pointer-events:none;
+    }
+    .toast.show{
+      opacity:1;
+      transform: translateY(0);
+    }
+    .split{
+      display:flex;
+      align-items:flex-end;
+      justify-content:space-between;
+      gap:10px;
+      flex-wrap:wrap;
+    }
+    .hint{font-size:12px; color:var(--muted)}
+    .link{
+      color:#cfe0ff;
+      text-decoration:underline;
+      text-underline-offset: 3px;
+      cursor:pointer;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap top">
+      <div class="brand">
+        <div>
+          <h1>선주 운영 대시보드</h1>
+          <div class="sub">정비·고장 / 연료·운항비 / 기상 판단 — 로컬 저장 (브라우저)</div>
+        </div>
+        <span class="badge" id="boatBadge">미설정</span>
+      </div>
+      <nav>
+        <button class="tab active" data-view="maint">정비·고장</button>
+        <button class="tab" data-view="fuel">연료·운항비</button>
+        <button class="tab" data-view="weather">기상 판단</button>
+        <button class="tab" data-view="settings">설정·데이터</button>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <div class="wrap">
+
+      <!-- VIEW: MAINT -->
+      <section id="view-maint">
+        <div class="grid">
+          <div class="card">
+            <div class="split">
+              <h2>정비/고장 기록 추가</h2>
+              <span class="pill"><span class="mono">자동 저장</span></span>
+            </div>
+
+            <div class="two">
+              <div>
+                <label>장비</label>
+                <select id="mEquip">
+                  <option value="엔진">엔진</option>
+                  <option value="발전기">발전기</option>
+                  <option value="펌프">펌프</option>
+                  <option value="윈치">윈치</option>
+                  <option value="전기/배선">전기/배선</option>
+                  <option value="기타">기타</option>
+                </select>
+              </div>
+              <div>
+                <label>유형</label>
+                <select id="mType">
+                  <option value="정기점검">정기점검</option>
+                  <option value="고장수리">고장수리</option>
+                  <option value="소모품교체">소모품교체</option>
+                  <option value="안전점검">안전점검</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="two">
+              <div>
+                <label>날짜</label>
+                <input id="mDate" type="date" />
+              </div>
+              <div>
+                <label>당시 누적 운항시간(시간)</label>
+                <input id="mHours" type="number" min="0" step="0.1" placeholder="예: 1240.5" />
+              </div>
+            </div>
+
+            <div class="two">
+              <div>
+                <label>비용(원)</label>
+                <input id="mCost" type="number" min="0" step="1000" placeholder="예: 350000" />
+              </div>
+              <div>
+                <label>다음 점검 주기(시간)</label>
+                <input id="mInterval" type="number" min="0" step="1" placeholder="예: 200" />
+                <div class="hint">비우면 장비 기본 주기 사용</div>
+              </div>
+            </div>
+
+            <label>메모 (증상/부품/업체/견적 등)</label>
+            <textarea id="mMemo" placeholder="예: 시동불량, 연료필터 교체, ○○정비 35만원, 부품명/수량 기록"></textarea>
+
+            <div class="btns">
+              <button class="primary" id="addMaint">기록 저장</button>
+              <button class="ghost" id="fillMaintSample">샘플 입력</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="split">
+              <h2>정비 요약</h2>
+              <span class="pill"><span>다음 점검 알림</span></span>
+            </div>
+
+            <div class="kpi">
+              <div class="box">
+                <div class="muted">이번 달 정비비</div>
+                <div class="v mono" id="kpiMaintMonth">0원</div>
+              </div>
+              <div class="box">
+                <div class="muted">최근 30일 고장수리 횟수</div>
+                <div class="v mono" id="kpiBreakdowns">0회</div>
+              </div>
+              <div class="box">
+                <div class="muted">다음 점검(가장 임박)</div>
+                <div class="v" id="kpiNextDue">-</div>
+                <div class="muted small" id="kpiNextDueSub">-</div>
+              </div>
+            </div>
+
+            <label>필터</label>
+            <div class="two">
+              <select id="mFilter">
+                <option value="all">전체</option>
+                <option value="정기점검">정기점검</option>
+                <option value="고장수리">고장수리</option>
+                <option value="소모품교체">소모품교체</option>
+                <option value="안전점검">안전점검</option>
+              </select>
+              <select id="mEquipFilter">
+                <option value="all">장비 전체</option>
+                <option value="엔진">엔진</option>
+                <option value="발전기">발전기</option>
+                <option value="펌프">펌프</option>
+                <option value="윈치">윈치</option>
+                <option value="전기/배선">전기/배선</option>
+                <option value="기타">기타</option>
+              </select>
+            </div>
+
+            <table>
+              <thead>
+                <tr>
+                  <th>날짜</th>
+                  <th>장비</th>
+                  <th>유형</th>
+                  <th class="right">비용</th>
+                  <th>다음 점검</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="maintTable"></tbody>
+            </table>
+
+            <div class="btns">
+              <button id="exportMaintCsv">정비 CSV 내보내기</button>
+            </div>
+            <div class="hint">삭제는 행 오른쪽 버튼</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW: FUEL -->
+      <section id="view-fuel" class="hide">
+        <div class="grid">
+          <div class="card">
+            <div class="split">
+              <h2>출항 기록 (연료·운항비)</h2>
+              <span class="pill"><span class="mono">자동 저장</span></span>
+            </div>
+
+            <div class="two">
+              <div>
+                <label>출항 시간</label>
+                <input id="tStart" type="datetime-local" />
+              </div>
+              <div>
+                <label>입항 시간</label>
+                <input id="tEnd" type="datetime-local" />
+              </div>
+            </div>
+
+            <div class="two">
+              <div>
+                <label>연료 사용량(L)</label>
+                <input id="tFuelL" type="number" min="0" step="0.1" placeholder="예: 85.5" />
+              </div>
+              <div>
+                <label>유가(원/L)</label>
+                <input id="tFuelPrice" type="number" min="0" step="1" placeholder="예: 1600" />
+              </div>
+            </div>
+
+            <div class="two">
+              <div>
+                <label>선원 수</label>
+                <input id="tCrew" type="number" min="0" step="1" placeholder="예: 3" />
+              </div>
+              <div>
+                <label>기타 비용(원) (얼음/미끼/통신/통행 등)</label>
+                <input id="tOtherCost" type="number" min="0" step="1000" placeholder="예: 120000" />
+              </div>
+            </div>
+
+            <label>메모 (조업/항로/특이사항)</label>
+            <textarea id="tMemo" placeholder="예: 동쪽 포인트, 파고 1.2, 미끼 3박스, 특이 없음"></textarea>
+
+            <div class="btns">
+              <button class="primary" id="addTrip">기록 저장</button>
+              <button class="ghost" id="fillTripSample">샘플 입력</button>
+            </div>
+
+            <div class="kpi">
+              <div class="box">
+                <div class="muted">이번 달 연료비</div>
+                <div class="v mono" id="kpiFuelMonth">0원</div>
+              </div>
+              <div class="box">
+                <div class="muted">이번 달 총 운항시간</div>
+                <div class="v mono" id="kpiHoursMonth">0h</div>
+              </div>
+              <div class="box">
+                <div class="muted">평균 원가(원/시간)</div>
+                <div class="v mono" id="kpiCostPerHour">0</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="split">
+              <h2>출항 기록 목록</h2>
+              <span class="pill"><span>월별 요약</span></span>
+            </div>
+
+            <label>월 선택</label>
+            <input id="monthPick" type="month" />
+
+            <table>
+              <thead>
+                <tr>
+                  <th>출항</th>
+                  <th>입항</th>
+                  <th class="right">운항시간</th>
+                  <th class="right">연료비</th>
+                  <th class="right">기타</th>
+                  <th class="right">총</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="tripTable"></tbody>
+            </table>
+
+            <div class="btns">
+              <button id="exportTripCsv">출항 CSV 내보내기</button>
+            </div>
+
+            <div class="hint">
+              팁: “총원가/시간”만 꾸준히 보면 헛출항이 줄어든다.
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW: WEATHER -->
+      <section id="view-weather" class="hide">
+        <div class="grid">
+          <div class="card">
+            <div class="split">
+              <h2>기상 입력</h2>
+              <span class="pill"><span>결정: 단순하게</span></span>
+            </div>
+
+            <div class="two">
+              <div>
+                <label>기준 선박(톤급/선종)</label>
+                <select id="wClass">
+                  <option value="small">소형(낚싯배/소형어선)</option>
+                  <option value="mid">중형(연안어선/중형)</option>
+                  <option value="large">대형(원양/대형)</option>
+                </select>
+              </div>
+              <div>
+                <label>지역 메모</label>
+                <input id="wArea" placeholder="예: 포항 앞바다 / 제주 북부" />
+              </div>
+            </div>
+
+            <div class="two">
+              <div>
+                <label>풍속 (m/s)</label>
+                <input id="wWind" type="number" min="0" step="0.1" placeholder="예: 7.2" />
+              </div>
+              <div>
+                <label>파고 (m)</label>
+                <input id="wWave" type="number" min="0" step="0.1" placeholder="예: 1.3" />
+              </div>
+            </div>
+
+            <div class="two">
+              <div>
+                <label>시정 (km)</label>
+                <input id="wVis" type="number" min="0" step="0.1" placeholder="예: 8.0" />
+              </div>
+              <div>
+                <label>강수</label>
+                <select id="wRain">
+                  <option value="no">없음</option>
+                  <option value="yes">있음</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="btns">
+              <button class="primary" id="calcWeather">판단하기</button>
+              <button class="ghost" id="fillWeatherSample">샘플 입력</button>
+            </div>
+
+            <div class="hint">
+              기준(풍속/파고)은 “설정·데이터”에서 커스터마이징 가능.
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="split">
+              <h2>출항 판단 결과</h2>
+              <span class="pill"><span id="wRuleHint">기본 기준</span></span>
+            </div>
+
+            <div id="decisionBox" class="status">
+              <span class="dot"></span>
+              <span id="decisionText">입력 후 판단</span>
+            </div>
+
+            <div style="margin-top:10px" class="muted" id="decisionWhy">-</div>
+
+            <div class="kpi">
+              <div class="box">
+                <div class="muted">풍속 기준 (주의/금지)</div>
+                <div class="v mono" id="kpiWindRule">-</div>
+              </div>
+              <div class="box">
+                <div class="muted">파고 기준 (주의/금지)</div>
+                <div class="v mono" id="kpiWaveRule">-</div>
+              </div>
+              <div class="box">
+                <div class="muted">추가 체크</div>
+                <div class="v" id="kpiExtraRule">-</div>
+              </div>
+            </div>
+
+            <div class="btns">
+              <button id="saveWeatherNote">결과 메모 저장</button>
+            </div>
+
+            <label>기상 메모 기록</label>
+            <table>
+              <thead>
+                <tr>
+                  <th>시간</th>
+                  <th>기준</th>
+                  <th>입력(풍속/파고)</th>
+                  <th>결과</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="weatherTable"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW: SETTINGS -->
+      <section id="view-settings" class="hide">
+        <div class="grid">
+          <div class="card">
+            <h2>기본 설정</h2>
+
+            <div class="two">
+              <div>
+                <label>선박명(표시용)</label>
+                <input id="sBoatName" placeholder="예: 아몬드호" />
+              </div>
+              <div>
+                <label>기본 선박 분류</label>
+                <select id="sDefaultClass">
+                  <option value="small">소형(낚싯배/소형어선)</option>
+                  <option value="mid">중형(연안어선/중형)</option>
+                  <option value="large">대형(원양/대형)</option>
+                </select>
+              </div>
+            </div>
+
+            <h2 style="margin-top:14px">기상 기준(커스터마이징)</h2>
+            <div class="muted">단위: 풍속(m/s), 파고(m). “주의” 이상이면 각자 판단 강화, “금지”면 출항 금지 추천.</div>
+
+            <div class="card" style="margin-top:10px; padding:12px; background: rgba(11,15,20,.25)">
+              <div class="split">
+                <div class="muted">소형</div>
+                <div class="muted mono" id="ruleSmallPreview"></div>
+              </div>
+              <div class="two">
+                <div>
+                  <label>풍속 주의</label>
+                  <input id="rs_wind_warn" type="number" min="0" step="0.1" />
+                </div>
+                <div>
+                  <label>풍속 금지</label>
+                  <input id="rs_wind_stop" type="number" min="0" step="0.1" />
+                </div>
+              </div>
+              <div class="two">
+                <div>
+                  <label>파고 주의</label>
+                  <input id="rs_wave_warn" type="number" min="0" step="0.1" />
+                </div>
+                <div>
+                  <label>파고 금지</label>
+                  <input id="rs_wave_stop" type="number" min="0" step="0.1" />
+                </div>
+              </div>
+            </div>
+
+            <div class="card" style="margin-top:10px; padding:12px; background: rgba(11,15,20,.25)">
+              <div class="split">
+                <div class="muted">중형</div>
+                <div class="muted mono" id="ruleMidPreview"></div>
+              </div>
+              <div class="two">
+                <div>
+                  <label>풍속 주의</label>
+                  <input id="rm_wind_warn" type="number" min="0" step="0.1" />
+                </div>
+                <div>
+                  <label>풍속 금지</label>
+                  <input id="rm_wind_stop" type="number" min="0" step="0.1" />
+                </div>
+              </div>
+              <div class="two">
+                <div>
+                  <label>파고 주의</label>
+                  <input id="rm_wave_warn" type="number" min="0" step="0.1" />
+                </div>
+                <div>
+                  <label>파고 금지</label>
+                  <input id="rm_wave_stop" type="number" min="0" step="0.1" />
+                </div>
+              </div>
+            </div>
+
+            <div class="card" style="margin-top:10px; padding:12px; background: rgba(11,15,20,.25)">
+              <div class="split">
+                <div class="muted">대형</div>
+                <div class="muted mono" id="ruleLargePreview"></div>
+              </div>
+              <div class="two">
+                <div>
+                  <label>풍속 주의</label>
+                  <input id="rl_wind_warn" type="number" min="0" step="0.1" />
+                </div>
+                <div>
+                  <label>풍속 금지</label>
+                  <input id="rl_wind_stop" type="number" min="0" step="0.1" />
+                </div>
+              </div>
+              <div class="two">
+                <div>
+                  <label>파고 주의</label>
+                  <input id="rl_wave_warn" type="number" min="0" step="0.1" />
+                </div>
+                <div>
+                  <label>파고 금지</label>
+                  <input id="rl_wave_stop" type="number" min="0" step="0.1" />
+                </div>
+              </div>
+            </div>
+
+            <div class="btns">
+              <button class="primary" id="saveSettings">설정 저장</button>
+              <button class="ghost" id="resetDefaults">기본값으로 초기화</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <h2>데이터 백업/복원</h2>
+            <div class="muted">로컬 저장이라 브라우저/PC 바꾸면 데이터가 안 따라간다. 여기서 백업해라.</div>
+
+            <div class="btns">
+              <button id="exportJson">JSON 내보내기</button>
+              <button id="importJsonBtn">JSON 가져오기</button>
+              <input id="importJsonFile" type="file" accept="application/json" class="hide" />
+            </div>
+
+            <h2 style="margin-top:14px">정리</h2>
+            <div class="btns">
+              <button class="danger" id="wipeAll">전체 데이터 삭제</button>
+            </div>
+
+            <div style="margin-top:12px" class="muted">
+              빠른 수정 포인트:
+              <span class="link" id="howTo">이 파일을 GitHub Pages에 올리면 바로 웹앱처럼 사용 가능</span>
+            </div>
+
+            <div class="card" style="margin-top:10px; padding:12px; background: rgba(11,15,20,.25)">
+              <div class="muted">현재 저장 상태</div>
+              <div class="mono" id="debugState" style="margin-top:6px; font-size:12px; white-space:pre-wrap"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    // ===== Storage =====
+    const STORAGE_KEY = "shipowner_mvp_v1";
+
+    const defaultState = () => ({
+      settings: {
+        boatName: "",
+        defaultClass: "small",
+        rules: {
+          small: { wind_warn: 6.0, wind_stop: 10.0, wave_warn: 1.2, wave_stop: 2.0 },
+          mid:   { wind_warn: 8.0, wind_stop: 12.0, wave_warn: 1.8, wave_stop: 2.8 },
+          large: { wind_warn: 10.0, wind_stop: 15.0, wave_warn: 2.5, wave_stop: 3.8 },
+        },
+        defaultIntervals: { // hours
+          "엔진": 200,
+          "발전기": 250,
+          "펌프": 300,
+          "윈치": 300,
+          "전기/배선": 400,
+          "기타": 300
+        }
+      },
+      maintenance: [],
+      trips: [],
+      weatherNotes: []
+    });
+
+    let state = loadState();
+
+    function loadState(){
+      try{
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if(!raw) return defaultState();
+        const parsed = JSON.parse(raw);
+        // shallow merge for safety
+        const base = defaultState();
+        return {
+          ...base,
+          ...parsed,
+          settings: {
+            ...base.settings,
+            ...(parsed.settings || {}),
+            rules: {
+              ...base.settings.rules,
+              ...((parsed.settings && parsed.settings.rules) || {})
+            },
+            defaultIntervals: {
+              ...base.settings.defaultIntervals,
+              ...((parsed.settings && parsed.settings.defaultIntervals) || {})
+            }
+          },
+          maintenance: Array.isArray(parsed.maintenance) ? parsed.maintenance : [],
+          trips: Array.isArray(parsed.trips) ? parsed.trips : [],
+          weatherNotes: Array.isArray(parsed.weatherNotes) ? parsed.weatherNotes : []
+        };
+      }catch(e){
+        console.warn(e);
+        return defaultState();
+      }
+    }
+
+    function saveState(){
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      renderAll();
+      toast("저장됨");
+    }
+
+    // ===== Utils =====
+    const $ = (id) => document.getElementById(id);
+    const fmtWon = (n) => (Number(n||0)).toLocaleString("ko-KR") + "원";
+    const fmtNum = (n, digits=1) => {
+      const x = Number(n||0);
+      return x.toLocaleString("ko-KR", {maximumFractionDigits:digits});
+    };
+    const toISODate = (d) => {
+      const x = new Date(d);
+      if(isNaN(x)) return "";
+      const yyyy = x.getFullYear();
+      const mm = String(x.getMonth()+1).padStart(2,"0");
+      const dd = String(x.getDate()).padStart(2,"0");
+      return `${yyyy}-${mm}-${dd}`;
+    };
+    const nowKstISODate = () => {
+      const d = new Date();
+      return toISODate(d);
+    };
+    const nowKstDateTimeLocal = () => {
+      const d = new Date();
+      const pad = (v)=>String(v).padStart(2,"0");
+      const yyyy = d.getFullYear();
+      const mm = pad(d.getMonth()+1);
+      const dd = pad(d.getDate());
+      const hh = pad(d.getHours());
+      const mi = pad(d.getMinutes());
+      return `${yyyy}-${mm}-${dd}T${hh}:${mi}`;
+    };
+    const msToHours = (ms) => Math.max(0, ms / 36e5);
+
+    function toast(msg){
+      const el = $("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      setTimeout(()=> el.classList.remove("show"), 1200);
+    }
+
+    function uid(){
+      return Math.random().toString(16).slice(2) + Date.now().toString(16);
+    }
+
+    function escapeCsv(s){
+      const str = String(s ?? "");
+      if(/[",\n]/.test(str)) return `"${str.replaceAll('"','""')}"`;
+      return str;
+    }
+
+    function downloadFile(filename, text, mime="text/plain"){
+      const blob = new Blob([text], {type:mime});
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(()=>URL.revokeObjectURL(a.href), 500);
+    }
+
+    function monthKeyFromDate(d){
+      const x = new Date(d);
+      if(isNaN(x)) return "";
+      const yyyy = x.getFullYear();
+      const mm = String(x.getMonth()+1).padStart(2,"0");
+      return `${yyyy}-${mm}`;
+    }
+
+    function isSameMonth(dateStr, monthStr){
+      if(!dateStr || !monthStr) return false;
+      return monthKeyFromDate(dateStr) === monthStr;
+    }
+
+    // ===== Navigation =====
+    const tabs = document.querySelectorAll(".tab");
+    tabs.forEach(btn => btn.addEventListener("click", ()=>{
+      tabs.forEach(b=>b.classList.remove("active"));
+      btn.classList.add("active");
+      const view = btn.dataset.view;
+      ["maint","fuel","weather","settings"].forEach(v=>{
+        $("view-"+v).classList.toggle("hide", v!==view);
+      });
+      renderAll();
+    }));
+
+    // ===== Maintenance =====
+    $("addMaint").addEventListener("click", ()=>{
+      const equip = $("mEquip").value;
+      const type = $("mType").value;
+      const date = $("mDate").value || nowKstISODate();
+      const hours = Number($("mHours").value || 0);
+      const cost = Number($("mCost").value || 0);
+      const memo = $("mMemo").value.trim();
+      const intervalInput = $("mInterval").value.trim();
+      const interval = intervalInput ? Number(intervalInput) : (state.settings.defaultIntervals[equip] || 300);
+      const nextDueHours = interval > 0 ? (hours + interval) : null;
+
+      if(!equip) return toast("장비를 선택");
+      if(!date) return toast("날짜 입력");
+      if(hours < 0 || cost < 0) return toast("값 확인");
+
+      state.maintenance.unshift({
+        id: uid(),
+        date,
+        equip,
+        type,
+        hours,
+        cost,
+        interval,
+        nextDueHours,
+        memo
+      });
+      saveState();
+
+      $("mMemo").value = "";
+      $("mCost").value = "";
+      $("mInterval").value = "";
+    });
+
+    $("fillMaintSample").addEventListener("click", ()=>{
+      $("mEquip").value = "엔진";
+      $("mType").value = "소모품교체";
+      $("mDate").value = nowKstISODate();
+      $("mHours").value = "1240.5";
+      $("mCost").value = "350000";
+      $("mInterval").value = "200";
+      $("mMemo").value = "연료필터 교체(1), 오일 교환. 업체: ○○정비. 다음 점검 전 예열 점검.";
+      toast("샘플 입력됨");
+    });
+
+    $("mFilter").addEventListener("change", renderMaintTable);
+    $("mEquipFilter").addEventListener("change", renderMaintTable);
+
+    $("exportMaintCsv").addEventListener("click", ()=>{
+      const rows = [["date","equip","type","hours","cost","interval","nextDueHours","memo"]];
+      state.maintenance.slice().reverse().forEach(x=>{
+        rows.push([x.date, x.equip, x.type, x.hours, x.cost, x.interval, x.nextDueHours ?? "", x.memo || ""]);
+      });
+      const csv = rows.map(r => r.map(escapeCsv).join(",")).join("\n");
+      downloadFile(`maintenance_${toISODate(new Date())}.csv`, csv, "text/csv;charset=utf-8");
+    });
+
+    function renderMaintTable(){
+      const typeFilter = $("mFilter").value;
+      const equipFilter = $("mEquipFilter").value;
+      const tbody = $("maintTable");
+      tbody.innerHTML = "";
+
+      const items = state.maintenance.filter(x=>{
+        const okType = typeFilter === "all" ? true : x.type === typeFilter;
+        const okEquip = equipFilter === "all" ? true : x.equip === equipFilter;
+        return okType && okEquip;
+      });
+
+      items.forEach(x=>{
+        const tr = document.createElement("tr");
+        const next = (x.nextDueHours == null) ? "-" : (fmtNum(x.nextDueHours,1) + "h");
+        tr.innerHTML = `
+          <td>${x.date}</td>
+          <td>${x.equip}</td>
+          <td>${x.type}</td>
+          <td class="right mono">${fmtWon(x.cost).replace("원","")}</td>
+          <td class="mono">${next}</td>
+          <td class="right"><button class="danger small" data-del="${x.id}">삭제</button></td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      tbody.querySelectorAll("button[data-del]").forEach(btn=>{
+        btn.addEventListener("click", ()=>{
+          const id = btn.getAttribute("data-del");
+          state.maintenance = state.maintenance.filter(x=>x.id !== id);
+          saveState();
+        });
+      });
+
+      renderMaintKpis();
+    }
+
+    function renderMaintKpis(){
+      const now = new Date();
+      const thisMonth = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,"0")}`;
+
+      const monthSum = state.maintenance
+        .filter(x => isSameMonth(x.date, thisMonth))
+        .reduce((a,b)=>a + Number(b.cost||0), 0);
+
+      const thirtyDaysAgo = new Date(Date.now() - 30*24*3600*1000);
+      const breakdowns = state.maintenance
+        .filter(x => x.type === "고장수리")
+        .filter(x => new Date(x.date) >= thirtyDaysAgo)
+        .length;
+
+      // "Most imminent" due: based on latest recorded hours per equip, compare to last nextDueHours
+      // We'll pick the smallest (nextDueHours - latestHoursKnown) among equipments if possible.
+      const latestHoursByEquip = {};
+      state.maintenance.forEach(x=>{
+        if(typeof x.hours === "number"){
+          latestHoursByEquip[x.equip] = Math.max(latestHoursByEquip[x.equip]||0, x.hours);
+        }
+      });
+
+      let best = null;
+      state.maintenance.forEach(x=>{
+        if(x.nextDueHours == null) return;
+        const latest = latestHoursByEquip[x.equip] ?? null;
+        if(latest == null) return;
+        const remain = x.nextDueHours - latest;
+        if(!isFinite(remain)) return;
+        if(best == null || remain < best.remain){
+          best = {equip:x.equip, due:x.nextDueHours, remain, fromId:x.id, date:x.date};
+        }
+      });
+
+      $("kpiMaintMonth").textContent = fmtWon(monthSum);
+      $("kpiBreakdowns").textContent = `${breakdowns}회`;
+
+      if(best){
+        const status = best.remain <= 0 ? "지금" : `${fmtNum(best.remain,1)}h 남음`;
+        $("kpiNextDue").textContent = `${best.equip} · ${status}`;
+        $("kpiNextDueSub").textContent = `목표: ${fmtNum(best.due,1)}h (기준 기록일 ${best.date})`;
+      }else{
+        $("kpiNextDue").textContent = "-";
+        $("kpiNextDueSub").textContent = "정비 기록/운항시간 입력 필요";
+      }
+    }
+
+    // ===== Trips / Fuel =====
+    $("addTrip").addEventListener("click", ()=>{
+      const start = $("tStart").value || nowKstDateTimeLocal();
+      const end = $("tEnd").value || start;
+      const fuelL = Number($("tFuelL").value || 0);
+      const fuelPrice = Number($("tFuelPrice").value || 0);
+      const crew = Number($("tCrew").value || 0);
+      const otherCost = Number($("tOtherCost").value || 0);
+      const memo = $("tMemo").value.trim();
+
+      const ms = new Date(end) - new Date(start);
+      const hours = msToHours(ms);
+      const fuelCost = fuelL * fuelPrice;
+      const totalCost = fuelCost + otherCost;
+      const costPerHour = hours > 0 ? totalCost / hours : 0;
+      const costPerCrew = crew > 0 ? totalCost / crew : 0;
+
+      if(!start || !end) return toast("출항/입항 시간 입력");
+      if(ms < 0) return toast("입항 시간이 출항보다 빠름");
+      if(fuelL < 0 || fuelPrice < 0 || otherCost < 0 || crew < 0) return toast("값 확인");
+
+      state.trips.unshift({
+        id: uid(),
+        start, end,
+        hours,
+        fuelL, fuelPrice,
+        fuelCost,
+        otherCost,
+        totalCost,
+        crew,
+        costPerHour,
+        costPerCrew,
+        memo
+      });
+      saveState();
+
+      $("tMemo").value = "";
+      $("tFuelL").value = "";
+      $("tOtherCost").value = "";
+    });
+
+    $("fillTripSample").addEventListener("click", ()=>{
+      const s = new Date();
+      const e = new Date(Date.now() + 5.5*3600*1000);
+      const toLocal = (d)=>{
+        const pad=(v)=>String(v).padStart(2,"0");
+        return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+      };
+      $("tStart").value = toLocal(s);
+      $("tEnd").value = toLocal(e);
+      $("tFuelL").value = "82.3";
+      $("tFuelPrice").value = "1650";
+      $("tCrew").value = "3";
+      $("tOtherCost").value = "120000";
+      $("tMemo").value = "근해 조업. 파고 1.1. 미끼 3박스.";
+      toast("샘플 입력됨");
+    });
+
+    $("exportTripCsv").addEventListener("click", ()=>{
+      const rows = [["start","end","hours","fuelL","fuelPrice","fuelCost","otherCost","totalCost","crew","costPerHour","costPerCrew","memo"]];
+      state.trips.slice().reverse().forEach(x=>{
+        rows.push([x.start, x.end, x.hours, x.fuelL, x.fuelPrice, x.fuelCost, x.otherCost, x.totalCost, x.crew, x.costPerHour, x.costPerCrew, x.memo||""]);
+      });
+      const csv = rows.map(r => r.map(escapeCsv).join(",")).join("\n");
+      downloadFile(`trips_${toISODate(new Date())}.csv`, csv, "text/csv;charset=utf-8");
+    });
+
+    $("monthPick").addEventListener("change", renderTripTable);
+
+    function renderTripKpis(){
+      const now = new Date();
+      const thisMonth = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,"0")}`;
+      const monthTrips = state.trips.filter(t => isSameMonth(t.start, thisMonth));
+
+      const fuelSum = monthTrips.reduce((a,b)=>a + Number(b.fuelCost||0), 0);
+      const hoursSum = monthTrips.reduce((a,b)=>a + Number(b.hours||0), 0);
+      const totalSum = monthTrips.reduce((a,b)=>a + Number(b.totalCost||0), 0);
+      const costPerHour = hoursSum > 0 ? totalSum / hoursSum : 0;
+
+      $("kpiFuelMonth").textContent = fmtWon(fuelSum);
+      $("kpiHoursMonth").textContent = fmtNum(hoursSum,1) + "h";
+      $("kpiCostPerHour").textContent = fmtWon(costPerHour);
+    }
+
+    function renderTripTable(){
+      const tbody = $("tripTable");
+      tbody.innerHTML = "";
+
+      const now = new Date();
+      const defaultMonth = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,"0")}`;
+      if(!$("monthPick").value) $("monthPick").value = defaultMonth;
+      const month = $("monthPick").value;
+
+      const list = state.trips.filter(t => isSameMonth(t.start, month));
+
+      list.forEach(t=>{
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td class="mono">${t.start.replace("T"," ")}</td>
+          <td class="mono">${t.end.replace("T"," ")}</td>
+          <td class="right mono">${fmtNum(t.hours,1)}h</td>
+          <td class="right mono">${fmtWon(t.fuelCost).replace("원","")}</td>
+          <td class="right mono">${fmtWon(t.otherCost).replace("원","")}</td>
+          <td class="right mono">${fmtWon(t.totalCost).replace("원","")}</td>
+          <td class="right"><button class="danger small" data-del="${t.id}">삭제</button></td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      tbody.querySelectorAll("button[data-del]").forEach(btn=>{
+        btn.addEventListener("click", ()=>{
+          const id = btn.getAttribute("data-del");
+          state.trips = state.trips.filter(x=>x.id !== id);
+          saveState();
+        });
+      });
+
+      renderTripKpis();
+    }
+
+    // ===== Weather =====
+    let lastDecision = null;
+
+    $("calcWeather").addEventListener("click", ()=>{
+      const cls = $("wClass").value;
+      const wind = Number($("wWind").value || 0);
+      const wave = Number($("wWave").value || 0);
+      const vis  = Number($("wVis").value || 0);
+      const rain = $("wRain").value;
+      const area = $("wArea").value.trim();
+
+      const rule = state.settings.rules[cls];
+      const windWarn = Number(rule.wind_warn);
+      const windStop = Number(rule.wind_stop);
+      const waveWarn = Number(rule.wave_warn);
+      const waveStop = Number(rule.wave_stop);
+
+      let level = "good";
+      const reasons = [];
+
+      if(wind >= windStop){ level = "bad"; reasons.push(`풍속 ${fmtNum(wind,1)} ≥ 금지 ${fmtNum(windStop,1)}`); }
+      else if(wind >= windWarn){ if(level !== "bad") level="warn"; reasons.push(`풍속 ${fmtNum(wind,1)} ≥ 주의 ${fmtNum(windWarn,1)}`); }
+
+      if(wave >= waveStop){ level = "bad"; reasons.push(`파고 ${fmtNum(wave,1)} ≥ 금지 ${fmtNum(waveStop,1)}`); }
+      else if(wave >= waveWarn){ if(level !== "bad") level="warn"; reasons.push(`파고 ${fmtNum(wave,1)} ≥ 주의 ${fmtNum(waveWarn,1)}`); }
+
+      if(vis > 0 && vis < 2.0){ if(level === "good") level="warn"; reasons.push(`시정 ${fmtNum(vis,1)}km (저시정)`); }
+      if(rain === "yes"){ if(level === "good") level="warn"; reasons.push("강수 있음"); }
+
+      const decisionText = level === "good" ? "출항 가능"
+                        : level === "warn" ? "주의 (조건 나쁨)"
+                        : "출항 금지 권고";
+
+      const why = reasons.length ? reasons.join(" · ") : "입력값이 기준 이하";
+
+      const box = $("decisionBox");
+      box.classList.remove("good","warn","bad");
+      box.classList.add(level);
+      $("decisionText").textContent = decisionText;
+      $("decisionWhy").textContent = `${area ? ("지역: "+area+" / ") : ""}${why}`;
+
+      $("kpiWindRule").textContent = `${fmtNum(windWarn,1)} / ${fmtNum(windStop,1)}`;
+      $("kpiWaveRule").textContent = `${fmtNum(waveWarn,1)} / ${fmtNum(waveStop,1)}`;
+      $("kpiExtraRule").textContent = `저시정(<2km), 강수=주의 가중`;
+
+      $("wRuleHint").textContent = cls === "small" ? "소형 기준" : cls === "mid" ? "중형 기준" : "대형 기준";
+
+      lastDecision = {
+        id: uid(),
+        at: new Date().toISOString(),
+        cls,
+        area,
+        wind, wave, vis, rain,
+        level,
+        decisionText,
+        why
+      };
+      toast("판단 완료");
+    });
+
+    $("fillWeatherSample").addEventListener("click", ()=>{
+      $("wClass").value = state.settings.defaultClass || "small";
+      $("wArea").value = "포항 앞바다";
+      $("wWind").value = "7.4";
+      $("wWave").value = "1.6";
+      $("wVis").value = "6.0";
+      $("wRain").value = "no";
+      toast("샘플 입력됨");
+    });
+
+    $("saveWeatherNote").addEventListener("click", ()=>{
+      if(!lastDecision) return toast("먼저 판단");
+      state.weatherNotes.unshift(lastDecision);
+      saveState();
+      toast("메모 저장됨");
+    });
+
+    function renderWeatherTable(){
+      const tbody = $("weatherTable");
+      tbody.innerHTML = "";
+      state.weatherNotes.forEach(n=>{
+        const when = new Date(n.at);
+        const stamp = `${when.getFullYear()}-${String(when.getMonth()+1).padStart(2,"0")}-${String(when.getDate()).padStart(2,"0")} ${String(when.getHours()).padStart(2,"0")}:${String(when.getMinutes()).padStart(2,"0")}`;
+        const cls = n.cls === "small" ? "소형" : n.cls === "mid" ? "중형" : "대형";
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td class="mono">${stamp}</td>
+          <td>${cls}${n.area ? (" · "+escapeHtml(n.area)) : ""}</td>
+          <td class="mono">${fmtNum(n.wind,1)} / ${fmtNum(n.wave,1)}</td>
+          <td>${n.decisionText}</td>
+          <td class="right"><button class="danger small" data-del="${n.id}">삭제</button></td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      tbody.querySelectorAll("button[data-del]").forEach(btn=>{
+        btn.addEventListener("click", ()=>{
+          const id = btn.getAttribute("data-del");
+          state.weatherNotes = state.weatherNotes.filter(x=>x.id !== id);
+          saveState();
+        });
+      });
+    }
+
+    function escapeHtml(s){
+      return String(s??"")
+        .replaceAll("&","&amp;")
+        .replaceAll("<","&lt;")
+        .replaceAll(">","&gt;")
+        .replaceAll('"',"&quot;")
+        .replaceAll("'","&#39;");
+    }
+
+    // ===== Settings =====
+    function bindSettingsToUI(){
+      $("sBoatName").value = state.settings.boatName || "";
+      $("sDefaultClass").value = state.settings.defaultClass || "small";
+
+      const r = state.settings.rules;
+      $("rs_wind_warn").value = r.small.wind_warn;
+      $("rs_wind_stop").value = r.small.wind_stop;
+      $("rs_wave_warn").value = r.small.wave_warn;
+      $("rs_wave_stop").value = r.small.wave_stop;
+
+      $("rm_wind_warn").value = r.mid.wind_warn;
+      $("rm_wind_stop").value = r.mid.wind_stop;
+      $("rm_wave_warn").value = r.mid.wave_warn;
+      $("rm_wave_stop").value = r.mid.wave_stop;
+
+      $("rl_wind_warn").value = r.large.wind_warn;
+      $("rl_wind_stop").value = r.large.wind_stop;
+      $("rl_wave_warn").value = r.large.wave_warn;
+      $("rl_wave_stop").value = r.large.wave_stop;
+
+      renderRulePreviews();
+    }
+
+    function readRulesFromUI(){
+      const num = (id)=> Number($(id).value || 0);
+
+      state.settings.boatName = $("sBoatName").value.trim();
+      state.settings.defaultClass = $("sDefaultClass").value;
+
+      state.settings.rules.small = {
+        wind_warn: num("rs_wind_warn"),
+        wind_stop: num("rs_wind_stop"),
+        wave_warn: num("rs_wave_warn"),
+        wave_stop: num("rs_wave_stop"),
+      };
+      state.settings.rules.mid = {
+        wind_warn: num("rm_wind_warn"),
+        wind_stop: num("rm_wind_stop"),
+        wave_warn: num("rm_wave_warn"),
+        wave_stop: num("rm_wave_stop"),
+      };
+      state.settings.rules.large = {
+        wind_warn: num("rl_wind_warn"),
+        wind_stop: num("rl_wind_stop"),
+        wave_warn: num("rl_wave_warn"),
+        wave_stop: num("rl_wave_stop"),
+      };
+
+      // basic validation: stop should be >= warn
+      for(const k of ["small","mid","large"]){
+        const rr = state.settings.rules[k];
+        if(rr.wind_stop < rr.wind_warn) rr.wind_stop = rr.wind_warn;
+        if(rr.wave_stop < rr.wave_warn) rr.wave_stop = rr.wave_warn;
+      }
+    }
+
+    $("saveSettings").addEventListener("click", ()=>{
+      readRulesFromUI();
+      saveState();
+      toast("설정 저장됨");
+    });
+
+    $("resetDefaults").addEventListener("click", ()=>{
+      const base = defaultState();
+      state.settings = base.settings;
+      saveState();
+      bindSettingsToUI();
+      toast("기본값으로 초기화");
+    });
+
+    function renderRulePreviews(){
+      const r = state.settings.rules;
+      $("ruleSmallPreview").textContent = `풍속 ${r.small.wind_warn}/${r.small.wind_stop} · 파고 ${r.small.wave_warn}/${r.small.wave_stop}`;
+      $("ruleMidPreview").textContent   = `풍속 ${r.mid.wind_warn}/${r.mid.wind_stop} · 파고 ${r.mid.wave_warn}/${r.mid.wave_stop}`;
+      $("ruleLargePreview").textContent = `풍속 ${r.large.wind_warn}/${r.large.wind_stop} · 파고 ${r.large.wave_warn}/${r.large.wave_stop}`;
+    }
+
+    // ===== Backup / Restore =====
+    $("exportJson").addEventListener("click", ()=>{
+      const text = JSON.stringify(state, null, 2);
+      downloadFile(`shipowner_mvp_backup_${toISODate(new Date())}.json`, text, "application/json;charset=utf-8");
+    });
+
+    $("importJsonBtn").addEventListener("click", ()=> $("importJsonFile").click());
+
+    $("importJsonFile").addEventListener("change", async (e)=>{
+      const file = e.target.files && e.target.files[0];
+      if(!file) return;
+      try{
+        const text = await file.text();
+        const parsed = JSON.parse(text);
+        // merge with defaults to avoid missing keys
+        const base = defaultState();
+        state = {
+          ...base,
+          ...parsed,
+          settings: {
+            ...base.settings,
+            ...(parsed.settings||{}),
+            rules: {
+              ...base.settings.rules,
+              ...((parsed.settings && parsed.settings.rules) || {})
+            },
+            defaultIntervals: {
+              ...base.settings.defaultIntervals,
+              ...((parsed.settings && parsed.settings.defaultIntervals) || {})
+            }
+          },
+          maintenance: Array.isArray(parsed.maintenance) ? parsed.maintenance : [],
+          trips: Array.isArray(parsed.trips) ? parsed.trips : [],
+          weatherNotes: Array.isArray(parsed.weatherNotes) ? parsed.weatherNotes : []
+        };
+        saveState();
+        bindSettingsToUI();
+        toast("가져오기 완료");
+      }catch(err){
+        console.error(err);
+        toast("가져오기 실패(파일 확인)");
+      }finally{
+        e.target.value = "";
+      }
+    });
+
+    $("wipeAll").addEventListener("click", ()=>{
+      // hard delete without confirm prompt 요구가 없어서, 한 번은 확인창
+      const ok = confirm("전체 데이터를 삭제합니다. 복구 못 합니다.");
+      if(!ok) return;
+      state = defaultState();
+      saveState();
+      bindSettingsToUI();
+      toast("전체 삭제됨");
+    });
+
+    // ===== Help link =====
+    $("howTo").addEventListener("click", ()=>{
+      alert(
+`GitHub Pages 올리는 방법(초간단):
+1) 이 파일을 index.html 로 저장
+2) GitHub 새 저장소 만들고 index.html 업로드
+3) Settings → Pages → Branch(main) 선택 → Save
+4) 생성된 URL 접속하면 끝`
+      );
+    });
+
+    // ===== Render =====
+    function renderHeader(){
+      const name = state.settings.boatName?.trim();
+      $("boatBadge").textContent = name ? `선박: ${name}` : "선박: 미설정";
+      // default class -> weather select default
+      $("wClass").value = state.settings.defaultClass || "small";
+    }
+
+    function renderDebug(){
+      const snapshot = {
+        boatName: state.settings.boatName || "",
+        defaultClass: state.settings.defaultClass,
+        maintenanceCount: state.maintenance.length,
+        tripsCount: state.trips.length,
+        weatherNotesCount: state.weatherNotes.length
+      };
+      $("debugState").textContent = JSON.stringify(snapshot, null, 2);
+    }
+
+    function renderAll(){
+      renderHeader();
+      renderMaintTable();
+      renderTripTable();
+      renderWeatherTable();
+      renderRulePreviews();
+      renderDebug();
+    }
+
+    // ===== Init =====
+    function init(){
+      // set defaults
+      $("mDate").value = nowKstISODate();
+      $("tStart").value = nowKstDateTimeLocal();
+      $("tEnd").value = nowKstDateTimeLocal();
+
+      bindSettingsToUI();
+      renderAll();
+    }
+
+    init();
+  </script>
+</body>
+</html>
